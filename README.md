@@ -1,152 +1,105 @@
 # Receipt Invoice Parser Bot (MVP)
 
-A legal, small-business automation tool that accepts receipt/invoice images or PDFs, extracts structured financial data, stores it in a local SQLite database, and supports exporting records to CSV.
-
-Built with Python, using a modular design with swappable OCR providers (local Tesseract OCR, OpenAI Vision, or Google Cloud Vision).
+A legal, local-first small-business automation tool designed to extract structured accounting data from receipt and invoice images or PDFs, save them to a local database, and export them for spreadsheet ingestion.
 
 ---
 
-## Features (MVP v1)
-
-- **Ingestion Support**: Handles images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.tiff`, `.bmp`) and PDFs.
-- **Hybrid PDF Processing**: Extracts selectable text digitally from text-based PDFs (no external OCR binary needed) and automatically falls back to rendering page images and performing OCR on scanned PDFs.
-- **Regex Parsing Engine**: Heuristically parses Vendor name, Date, Total amount, Currency, VAT, and line items.
-- **Deduplication**: SHA-256 hash checks prevent processing duplicate uploads, updating existing records instead.
-- **Categorization**: Suggests expense categories (Meals, Travel, Software, Utilities, etc.) using a rule-based keyword match.
-- **CSV & JSON Export**: Converts database logs directly into formatted CSV files or prints structured JSON.
-- **Interactive CLI**: Click-based terminal client for all storage, list, and parser features.
+## Portfolio Description
+*Receipt Invoice Parser Bot is a lightweight, local-first small-business automation tool that streamlines expense management and bookkeeping. By integrating digital PDF extraction with optical character recognition (OCR) fallback, it automatically ingests receipts and invoices, parses critical accounting fields, and categorizes transactions. The system operates entirely on the user's local machine, storing data in an SQLite database and exporting reports to CSV to interface seamlessly with existing accounting systems. This MVP demonstrates an efficient, privacy-preserving pipeline that reduces manual data entry for small business operations without relying on cloud services.*
 
 ---
 
-## Project Structure
+## What the MVP Can Do Now
+- **Dual Ingestion**: Processes receipt images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.tiff`, `.bmp`) and PDF documents.
+- **Smart PDF Extraction**: Automatically extracts selectable text digitally from text-based PDFs. If a PDF is scanned or image-only, it falls back to rendering page images and running OCR.
+- **Data Parsing Engine**: Extracts key accounting fields using heuristic patterns (Vendor name, Transaction date, Total amount, Currency, and Tax/VAT if visible).
+- **Line Item Extraction**: Discovers and extracts individual line items, quantifying prices and counts.
+- **Expense Categorization**: Suggests tax categories (Meals, Travel, Software, Utilities, etc.) based on keyword heuristics.
+- **Local DB with Deduplication**: Saves records to a local SQLite database, using SHA-256 file hashing to update existing entries instead of inserting duplicates.
+- **CSV & JSON Export**: Exports database entries to clean CSV sheets or outputs records directly to the terminal as pretty-printed JSON.
 
+---
+
+## What It Cannot Do Yet (Future Scope)
+- **AI Vision Providers**: Swappable integration with OpenAI GPT-4o or Google Vision APIs is stubbed but not yet live.
+- **Multi-page Scanned PDF OCR**: Fallback OCR runs on the first page of images (or stubs multi-page OCR for v2).
+- **Telegram Bot Integration**: A Telegram user interface handler is stubbed out for later deployment.
+- **Exchange Rates**: Currency conversion to a base currency (e.g. converting EUR receipts to USD values).
+- **Interactive Correction**: Modifying incorrect database values directly through the CLI without SQL edits.
+
+---
+
+## Safety & Privacy Note
+This tool is built with a **privacy-first, offline architecture**.
+- **No Cloud Uploads**: Receipts, text, and database files never leave your system (when using the default local Tesseract OCR).
+- **Safe Data Storage**: Does not capture, process, or store payment card details, passwords, API keys, or credentials.
+- **Git Safety**: Critical configuration files (`.env`) and database logs (`data/*.db`, `data/exports/`) are explicitly ignored in `.gitignore` to prevent accidental public disclosure.
+
+---
+
+## Windows PowerShell Setup
+
+Run the following commands in an elevated PowerShell session (as Administrator) to set up the project:
+
+### 1. Install System Dependencies (Using Chocolatey or manual download)
+To process images and scanned PDFs via Tesseract OCR, install the system binaries:
+
+```powershell
+# Optional: Install Tesseract and Poppler via Chocolatey if installed
+choco install tesseract poppler
+
+# Otherwise, download manual installers:
+# Tesseract OCR: https://github.com/UB-Mannheim/tesseract/wiki
+# Poppler: http://blog.alivate.com.au/poppler-windows/
 ```
-receipt_invoice_parser_bot/
-├── config/
-│   └── settings.py               # Config & env loader
-├── core/
-│   ├── extractor.py              # Orchestration pipeline
-│   ├── parser.py                 # Heuristic regex parsing
-│   └── categorizer.py            # Expense categorizer
-├── providers/
-│   ├── base.py                   # OCR provider interface
-│   ├── tesseract_provider.py     # Pytesseract OCR
-│   ├── openai_provider.py        # OpenAI Vision stub (v2)
-│   └── google_vision_provider.py # Google Cloud Vision stub (v2)
-├── ingestion/
-│   ├── image_loader.py           # Image validation & hash calculation
-│   └── pdf_loader.py             # Digital/Scanned PDF routing
-├── storage/
-│   ├── database.py               # SQLite adapters
-│   └── models.py                 # ReceiptRecord data models
-├── export/
-│   └── csv_exporter.py           # CSV generation
-├── cli/
-│   └── main.py                   # Terminal entrypoint
-├── data/
-│   └── sample_receipts/          # Test receipt assets
-└── tests/                        # Pytest suite
-```
 
----
+*Note: You must add the directories of `tesseract.exe` and Poppler's `pdftoppm.exe` to your Windows environment PATH.*
 
-## Installation & Setup
+### 2. Scaffold and Install Python Virtual Environment
+Navigate to the project directory and run:
 
-### 1. Clone & Install Packages
-Ensure you have Python 3.10+ installed:
-```bash
-# Install python packages
+```powershell
+# Create virtual environment
+python -m venv .venv
+
+# Enable script execution in PowerShell (if disabled)
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
+
+# Activate the virtual environment
+.venv\Scripts\Activate.ps1
+
+# Install requirements
 pip install -r requirements.txt
+pip install reportlab
 ```
 
-### 2. Configure Environment (`.env`)
-Copy `.env.example` to `.env` and adjust variables:
-```ini
-OCR_PROVIDER=tesseract
-DB_PATH=data/receipts.db
-EXPORT_DIR=data/exports/
-LOG_LEVEL=INFO
+### 3. Setup Configuration
+```powershell
+# Copy the example env to active env
+Copy-Item .env.example .env
 ```
-
-### 3. Install System Dependencies (Optional)
-System binaries are only required if you use OCR for scanned images/PDFs:
-
-#### For Tesseract OCR (Local processing)
-- **Windows**: Download and install Tesseract from [UB-Mannheim](https://github.com/UB-Mannheim/tesseract/wiki). Add the installation path (typically `C:\Program Files\Tesseract-OCR`) to your system PATH.
-- **macOS**: `brew install tesseract`
-- **Linux**: `sudo apt install tesseract-ocr`
-
-#### For scanned PDFs (rendering PDF to images)
-- **Windows/macOS/Linux**: Requires `poppler` to render PDF pages to images. For Windows, download binaries from [Poppler for Windows](http://blog.alivate.com.au/poppler-windows/) and add the `bin` directory to your system PATH.
-
-*Note: Digital PDFs (with selectable text) do NOT require Tesseract or Poppler.*
 
 ---
 
-## Usage Guide
+## Quick Start Demo Commands
 
-First, initialize the SQLite database:
-```bash
+Once the environment is activated, initialize the database and run the parser:
+
+```powershell
+# 1. Initialize the SQLite database
 python -m cli.main init-db
-```
 
-### Generate Test Assets
-A utility script is included to generate mock receipts (a Starbucks image, a scanned AWS PDF, and a digital AWS PDF):
-```bash
+# 2. Generate sample receipts (digital PDF, image, and scanned PDF)
 python data/sample_receipts/generate_samples.py
 python data/sample_receipts/generate_digital.py
-```
 
-### 1. Parse a Receipt or Invoice
-To parse a single file:
-```bash
+# 3. Parse the digital invoice
 python -m cli.main parse data/sample_receipts/aws_invoice_digital.pdf
-```
 
-To parse an entire directory:
-```bash
-python -m cli.main parse data/sample_receipts/
-```
-
-Options:
-- `--provider [tesseract|openai|google]`: Override OCR provider.
-- `--output [table|json]`: Toggle output print format.
-- `--no-save`: Do not write parsed results to database.
-
-### 2. List Parsed Receipts
-```bash
+# 4. List parsed receipts
 python -m cli.main list
-```
 
-Filters:
-```bash
-python -m cli.main list --category "Software & SaaS" --from-date "2026-06-01" --to-date "2026-06-10" --limit 5
-```
-
-### 3. Show Details of a Record (JSON)
-```bash
-python -m cli.main show 1
-```
-
-### 4. Export to CSV
-Export database records to a timestamped CSV sheet:
-```bash
+# 5. Export results to CSV
 python -m cli.main export
 ```
-Or specify a custom destination path:
-```bash
-python -m cli.main export --output my_receipts.csv
-```
-
-### 5. Delete a Record
-```bash
-python -m cli.main delete 1
-```
-
----
-
-## Running Tests
-Run the standard pytest suite (which uses isolated database mocks and stubs OCR libraries so they run without system binaries):
-```bash
-python -m pytest
-```
+For a step-by-step walkthrough of the presentation demo, see the [Demo Guide](file:///C:/AiProject/receipt_invoice_parser_bot/docs/DEMO_GUIDE.md).
